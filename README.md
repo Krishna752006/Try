@@ -1,122 +1,227 @@
-The easiest way to understand SQL joins is to ask: **Which rows do I want to retain when there is no match between two tables?**
+# The Five Major Greeks
 
-Assume these two tables:
+Understanding option Greeks: Delta, Gamma, Theta, Vega, and Rho.
 
-**Employees**
+## Table of Contents
 
-| emp_id | name | dept_id |
-| ------ | ---- | ------- |
-| 1      | A    | 10      |
-| 2      | B    | 20      |
-| 3      | C    | 30      |
+1. [Delta (Δ)](#1-delta-δ)
+2. [Gamma (Γ)](#2-gamma-γ)
+3. [Theta (Θ)](#3-theta-θ)
+4. [Vega (V)](#4-vega-v)
+5. [Rho (ρ)](#5-rho-ρ)
+6. [Understand All Greeks Together](#6-understand-all-greeks-together)
+7. [Why Greeks Matter in Actual Trading](#7-why-greeks-matter-in-actual-trading)
 
-**Departments**
+## 1. Delta (Δ)
 
-| dept_id | dept_name   |
-| ------- | ----------- |
-| 10      | Engineering |
-| 20      | Sales       |
-| 40      | HR          |
+**Sensitivity to underlying price movement**
 
-### **1. INNER JOIN**
+> **Very important**
 
-**Use it when you only want records that have a match in both tables.**
+Delta tells you approximately how much an option's premium changes when the underlying asset moves by ₹1.
 
-Example: Find employees who belong to an existing department; employee C is excluded because department 30 does not exist.
+### Example
 
-```
-SELECT e.name, d.dept_name
-FROM Employees e
-INNER JOIN Departments d
-    ON e.dept_id = d.dept_id;
-```
+Suppose you buy a NIFTY 25,000 CE.
 
-### **2. LEFT JOIN (LEFT OUTER JOIN)**
+- Current option premium = ₹100
+- Delta = 0.50
+- NIFTY increases by 100 points
 
-**Use it when you want every record from the left table, even when there is no matching record in the right table.**
+Approximate new premium:
 
-Example: Find every employee and their department, including employee C, whose department will appear as `NULL`.
+$$
+100 + (0.50 \times 100) = ₹150
+$$
 
-```
-SELECT e.name, d.dept_name
-FROM Employees e
-LEFT JOIN Departments d
-    ON e.dept_id = d.dept_id;
-```
+So your option premium increases approximately ₹50.
 
-### **3. RIGHT JOIN (RIGHT OUTER JOIN)**
+| Option        | Typical Delta |
+| ------------- | ------------- |
+| Deep ITM Call | Close to +1   |
+| ATM Call      | Around +0.50  |
+| OTM Call      | Close to 0    |
+| Deep ITM Put  | Close to -1   |
+| ATM Put       | Around -0.50  |
+| OTM Put       | Close to 0    |
 
-**Use it when you want every record from the right table, even when there is no matching record in the left table.**
+Remember: **Call Delta is positive; Put Delta is negative.**
 
-Example: Find every department and its employees, including HR, which has no employees.
+## 2. Gamma (Γ)
 
-```
-SELECT e.name, d.dept_name
-FROM Employees e
-RIGHT JOIN Departments d
-    ON e.dept_id = d.dept_id;
-```
+**Rate of change of Delta**
 
-### **4. FULL OUTER JOIN**
+Gamma tells you how much Delta changes when the underlying moves by ₹1.
 
-**Use it when you want all records from both tables, whether they match or not.**
+### Example
 
-Example: Get every employee and every department, including employee C (no matching department) and HR (no matching employee).
+- Current Delta = 0.50
+- Gamma = 0.02
+- NIFTY increases by 10 points
 
-```
-SELECT e.name, d.dept_name
-FROM Employees e
-FULL OUTER JOIN Departments d
-    ON e.dept_id = d.dept_id;
-```
+New Delta approximately:
 
-### **5. CROSS JOIN**
+$$
+0.50 + (0.02 \times 10) = 0.70
+$$
 
-**Use it when you want every possible combination of rows from two tables, without needing a matching condition.**
+Your option becomes more sensitive to further price movements.
 
-Example: Generate every possible employee–shift combination, such as employee A with Morning, Evening, and Night shifts.
+### Important observations
 
-```
-SELECT e.name, s.shift_name
-FROM Employees e
-CROSS JOIN Shifts s;
-```
+- Gamma is generally highest around ATM options.
+- Gamma can become particularly high near expiry.
+- Long options have positive Gamma.
+- Short options have negative Gamma.
 
-### **6. SELF JOIN**
+## 3. Theta (Θ)
 
-**Use it when you need to compare or connect rows within the same table, commonly to find hierarchical relationships.**
+**Sensitivity to passage of time**
 
-Example: Find every employee alongside their manager's name using the `manager_id` column in the Employees table.
+> **Very important**
 
-```
-SELECT e.name AS employee,
-       m.name AS manager
-FROM Employees e
-LEFT JOIN Employees m
-    ON e.manager_id = m.emp_id;
-```
+Theta measures how much an option loses or gains value as time passes, assuming other factors remain unchanged.
 
-### **Quick revision**
+This is called **time decay**.
 
-| Join       | What you get                        |
-| ---------- | ----------------------------------- |
-| INNER      | Only matching rows                  |
-| LEFT       | All left rows + matching right rows |
-| RIGHT      | All right rows + matching left rows |
-| FULL OUTER | All rows from both tables           |
-| CROSS      | Every possible combination          |
-| SELF       | A table joined with itself          |
+### Example
 
-**One important interview concept:**
+- Option premium = ₹100
+- Theta = -5
 
-To find records in the left table that have NO match in the right table, use `LEFT JOIN` with `IS NULL`.
+Approximately, after one day:
 
-```
-SELECT e.*
-FROM Employees e
-LEFT JOIN Departments d
-    ON e.dept_id = d.dept_id
-WHERE d.dept_id IS NULL;
-```
+$$
+100 - 5 = ₹95
+$$
 
-This is called an **ANTI JOIN pattern** and returns employees whose department does not exist.
+Your option premium loses ₹5 due to time decay.
+
+### Important
+
+- Option buyers generally have negative Theta.
+- Option sellers generally have positive Theta.
+- Time decay accelerates as expiry approaches, particularly for ATM options.
+
+This is why buying options and simply waiting can be costly.
+
+## 4. Vega (V)
+
+**Sensitivity to implied volatility (IV)**
+
+> **Very important**
+
+Vega tells you approximately how much an option premium changes when implied volatility increases by one percentage point.
+
+### Example
+
+- Option premium = ₹100
+- Vega = 4
+- Implied volatility increases from 15% to 16%
+
+New premium approximately:
+
+$$
+100 + 4 = ₹104
+$$
+
+### Why does this matter?
+
+Options become more expensive when expected volatility increases, all else being equal.
+
+### Important observations
+
+- Long options generally have positive Vega.
+- Short options generally have negative Vega.
+- Longer-dated options usually have more Vega exposure than short-dated options.
+
+## 5. Rho (ρ)
+
+**Sensitivity to interest rates**
+
+Rho measures how much an option premium changes when interest rates change.
+
+Generally:
+
+- Call options have positive Rho.
+- Put options have negative Rho.
+
+This is usually less significant for short-term index options than Delta, Gamma, Theta, and Vega.
+
+## 6. Understand All Greeks Together
+
+Here's a cheat sheet worth remembering.
+
+| Greek | Measures       | Long Call | Long Put |
+| ----- | -------------- | --------- | -------- |
+| Delta | Price movement | +         | -        |
+| Gamma | Delta movement | +         | +        |
+| Theta | Time decay     | -         | -        |
+| Vega  | IV movement    | +         | +        |
+| Rho   | Interest rates | +         | -        |
+
+The signs shown are typical for standard long option positions. Short positions generally have the opposite signs.
+
+## 7. Why Greeks Matter in Actual Trading
+
+Imagine you buy a NIFTY ATM Call.
+
+NIFTY rises 50 points.
+
+You might expect your option premium to increase.
+
+But something else happens:
+
+- **Delta** determines how much the premium responds to NIFTY.
+- **Gamma** changes Delta as NIFTY moves.
+- **Theta** reduces the premium as time passes.
+- **Vega** changes the premium if implied volatility moves.
+
+Therefore, your option premium is affected by several factors simultaneously.
+
+A useful approximation is:
+
+$$
+\begin{aligned}
+\Delta P \approx {}& (\Delta \times \Delta S) \\
+&+ \frac{1}{2}(\Gamma \times (\Delta S)^2) \\
+&+ \Theta \times \Delta t \\
+&+ \text{Vega} \times \Delta IV
+\end{aligned}
+$$
+
+Here, \(P\) is the option premium and \(S\) is the underlying price.
+
+This is an approximation, not an exact prediction. It ignores higher-order effects and assumes small changes.
+
+# **THE 5 MAJOR OPTION GREEKS**
+
+F&O Trading – Quick Reference Sheet
+
+| Greek         | Measures                  | What it tells you                                                                 | Example                                                                                          |
+| ------------- | ------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| **Delta (Δ)** | Underlying price movement | How much option premium changes when the underlying moves by 1 point.             | Delta = 0.50. NIFTY rises 100 points → Premium rises approximately ₹50.                          |
+| **Gamma (Γ)** | Change in Delta           | How much Delta changes when the underlying moves by 1 point.                      | Gamma = 0.02. NIFTY rises 10 points → Delta increases approximately 0.20.                        |
+| **Theta (Θ)** | Time decay                | How much option premium changes as time passes (usually per day).                 | Theta = -5 → Premium loses approximately ₹5 per day.                                             |
+| **Vega (V)**  | Implied Volatility (IV)   | How much option premium changes when IV changes by 1 percentage point.            | Vega = 4. IV rises from 15% to 16% → Premium rises approximately ₹4.                             |
+| **Rho (ρ)**   | Interest rate changes     | How much option premium changes when interest rates change by 1 percentage point. | Rho = 2 → Interest rate rises by 1 percentage point → Premium rises approximately ₹2 for a call. |
+
+## **Option Greeks – Sign Convention**
+
+| Greek         | Long Call | Long Put |
+| ------------- | --------- | -------- |
+| **Delta (Δ)** | +         | −        |
+| **Gamma (Γ)** | +         | +        |
+| **Theta (Θ)** | −         | −        |
+| **Vega (V)**  | +         | +        |
+| **Rho (ρ)**   | +         | −        |
+
+## **Quick Memory Trick**
+
+| Greek | Remember       |
+| ----- | -------------- |
+| Delta | Direction      |
+| Gamma | Speed of Delta |
+| Theta | Time decay     |
+| Vega  | Volatility     |
+| Rho   | Interest rates |
